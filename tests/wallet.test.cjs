@@ -19,6 +19,11 @@ function fixture({failPotify=false,reject=false,mobile=false,missing=false,solfl
   const fakeFetch=async (_url,options)=>{
     fetchCount++;const request=JSON.parse(options.body),address=request.params[0],mint=request.params[1]?.mint;
     if(mint===POTIFY&&failPotify)throw Error('rate limited');
+    const switched = address === ADDRESS2;
+    if (switched) {
+      const result = request.method === 'getBalance' ? {value: 2000000000} : {value: []};
+      return {ok:true,json:async()=>({id:request.id,result})};
+    }
     let result=request.method==='getBalance'?{value:1230000000}:mint===USDC?{value:[record(mint,address,TOKEN,'1000000',6),record(mint,address,TOKEN,'2500000',6)]}:{value:[record(mint,address,TOKEN22,'42000000',6)]};
     return {ok:true,json:async()=>({id:request.id,result})};
   };
@@ -38,7 +43,14 @@ function fixture({failPotify=false,reject=false,mobile=false,missing=false,solfl
   assert.match(f.nodes['live-wallet-dialog'].innerHTML,/3\.5 USDC/);assert.match(f.nodes['live-wallet-dialog'].innerHTML,/42 \$POTIFY/);
   assert.equal(f.fetchCount,3);assert.equal(f.signed,false,'wallet connection must never sign');
   f.emit('accountChanged',{toString:()=>ADDRESS2});await f.tick();assert.match(f.nodes['live-wallet-dialog'].innerHTML,new RegExp(ADDRESS2));
-  f.click('disconnect');await f.tick();assert.equal(f.disconnects,1);assert.match(f.nodes['live-wallet-hub'].innerHTML,/Connect Phantom or Solflare/);assert.equal(f.handlers.accountChanged,undefined);
+  const afterSwitch = f.nodes['live-wallet-dialog'].innerHTML;
+  assert.doesNotMatch(afterSwitch, new RegExp(ADDRESS));
+  assert.match(afterSwitch, />2 SOL</);
+  assert.match(afterSwitch, />0 USDC</);
+  assert.match(afterSwitch, />0 \$POTIFY</);
+  f.click('disconnect');await f.tick();
+  assert.doesNotMatch(f.nodes['live-wallet-dialog'].innerHTML, /Public wallet address|2 SOL|0 USDC|0 \$POTIFY/);
+  assert.equal(f.disconnects,1);assert.match(f.nodes['live-wallet-hub'].innerHTML,/Connect Phantom or Solflare/);assert.equal(f.handlers.accountChanged,undefined);
   const g=fixture({failPotify:true});g.click('details');g.click('connect-phantom');await g.tick();assert.match(g.nodes['live-wallet-dialog'].innerHTML,/Unavailable/);assert.doesNotMatch(g.nodes['live-wallet-dialog'].innerHTML,/>0 \$POTIFY</);
   const h=fixture({reject:true});h.click('details');h.click('connect-phantom');await h.tick();assert.match(h.nodes['wallet-message'].textContent,/declined/);assert.equal(h.fetchCount,0);
   const m=fixture({mobile:true,missing:true});m.click('details');m.click('connect-phantom');assert.match(m.openUrl,/^https:\/\/phantom\.com\/ul\/browse\//);assert.doesNotMatch(m.openUrl,/secret|private/);
