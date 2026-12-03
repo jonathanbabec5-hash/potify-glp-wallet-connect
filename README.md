@@ -5,10 +5,22 @@
 | If you are… | Start here | Try this |
 | --- | --- | --- |
 | A wallet developer | [Read the adapter](wallet-connection.js) | Follow provider discovery, account changes and balance reads. |
-| A tester | [Review mock-wallet tests](tests/wallet.test.cjs) | Check what happens after account switching and disconnect. |
+| A tester | [Compare the three mock states](#switching-a-mock-account) | Check what happens after account switching and disconnect. |
 | A product builder | [Explore the consumer demo](https://github.com/jonathanbabec5-hash/potify-green-light-pay) | Compare the separate simulated purchase flow. |
 
 [Complete repository directory tree](docs/DIRECTORY.md)
+
+## Switching a mock account
+
+In the [offline account-switch fixture](tests/wallet.test.cjs), A and B are disposable labels for two test addresses. Open the wallet details and compare the displayed values.
+
+| Action | Address displayed | SOL | USDC | $POTIFY |
+| --- | --- | ---: | ---: | ---: |
+| Connect account A | A | 1.23 | 3.5 | 42 |
+| Switch to account B | B | 2 | 0 | 0 |
+| Disconnect | Connect Phantom or Solflare | — | — | — |
+
+Switching replaces the address and refreshes the balances. Disconnecting removes the address and all three balances. A dash means the balance is no longer displayed.
 
 ## Which account is the screen showing now?
 
